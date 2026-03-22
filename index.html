@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Мой бюджет</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #f0f2f5;
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 30px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        h1 {
+            font-size: 1.6rem;
+            margin: 0 0 4px;
+            color: #1e3a5f;
+        }
+        .sub {
+            color: #5b6e8c;
+            font-size: 0.85rem;
+            border-left: 3px solid #3b82f6;
+            padding-left: 10px;
+        }
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .cat {
+            background: #f1f5f9;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            transition: 0.2s;
+        }
+        .cat.selected {
+            background: #1e3a5f;
+            color: white;
+            border-color: #1e3a5f;
+        }
+        .cat:active {
+            transform: scale(0.96);
+        }
+        .income-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .income-input {
+            flex: 2;
+            padding: 12px 16px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            border-radius: 30px;
+            background: white;
+        }
+        button {
+            background: #1e3a5f;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:active {
+            transform: scale(0.97);
+        }
+        .reset-btn {
+            background: #64748b;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .cat-name {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .lock {
+            background: none;
+            border: none;
+            font-size: 1.1rem;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 30px;
+        }
+        .lock:active {
+            background: #e2e8f0;
+        }
+        .amount-input {
+            width: 100px;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            text-align: right;
+            font-weight: 500;
+        }
+        .percent {
+            background: #eef2ff;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 500;
+        }
+        .total-row {
+            background: #fefce8;
+            font-weight: bold;
+            border-top: 2px solid #e2e8f0;
+        }
+        .warning {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 10px;
+            border-radius: 16px;
+            margin-top: 15px;
+            font-size: 0.8rem;
+        }
+        .badge {
+            background: #fef9c3;
+            font-size: 0.6rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: #854d0e;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #6c757d;
+            margin-top: 20px;
+        }
+        @media (max-width: 500px) {
+            .amount-input { width: 85px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="card">
+        <h1>💰 Мой бюджет</h1>
+        <div class="sub">🔒 Нажми на замок → зафиксируй сумму. Остальные подстроятся сами!</div>
+    </div>
+
+    <div class="card">
+        <div class="categories" id="categories"></div>
+        <div class="income-row">
+            <input type="number" id="income" class="income-input" placeholder="Доход в месяц" value="100000">
+            <button id="applyIncome">Применить</button>
+            <button id="resetAll" class="reset-btn">Сбросить</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div style="font-size: 0.8rem; margin-bottom: 10px;" id="totalInfo"></div>
+        <div style="overflow-x: auto;">
+            <table id="budgetTable">
+                <thead><tr><th>Категория</th><th>Сумма</th><th>%</th></thead>
+                <tbody id="budgetBody"></tbody>
+             </table>
+        </div>
+        <div id="warning" class="warning" style="display: none;"></div>
+    </div>
+    <footer>💰 Данные сохраняются автоматически</footer>
+</div>
+
+<script>
+    const allCats = [
+        { id: "rent", name: "🏠 Аренда", percent: 30 },
+        { id: "food", name: "🛒 Продукты", percent: 20 },
+        { id: "transport", name: "🚗 Транспорт", percent: 10 },
+        { id: "utilities", name: "💡 Коммуналка", percent: 8 },
+        { id: "savings", name: "🏦 Сбережения", percent: 12 },
+        { id: "clothes", name: "👕 Одежда", percent: 5 },
+        { id: "fun", name: "🎬 Развлечения", percent: 5 },
+        { id: "health", name: "💊 Здоровье", percent: 5 },
+        { id: "invest", name: "📈 Инвестиции", percent: 5 }
+    ];
+
+    let selected = new Set(["rent", "food", "transport", "utilities", "savings"]);
+    let income = 100000;
+    let amounts = new Map();
+    let locked = new Set();
+
+    function load() {
+        try {
+            let saved = localStorage.getItem("budget_app");
+            if (saved) {
+                let data = JSON.parse(saved);
+                selected = new Set(data.selected || ["rent", "food", "transport", "utilities", "savings"]);
+                income = data.income || 100000;
+                amounts = new Map(Object.entries(data.amounts || {}));
+                locked = new Set(data.locked || []);
+                document.getElementById("income").value = income;
+            }
+        } catch(e) {}
+        recalc();
+    }
+
+    function save() {
+        let data = {
+            selected: Array.from(selected),
+            income: income,
+            amounts: Object.fromEntries(amounts),
+            locked: Array.from(locked)
+        };
+        localStorage.setItem("budget_app", JSON.stringify(data));
+    }
+
+    function recalc(changedId = null, newVal = null) {
+        let active = allCats.filter(c => selected.has(c.id));
+        if (active.length === 0) {
+            amounts.clear();
+            render();
+            save();
+            return;
+        }
+
+        let newAmounts = new Map(amounts);
+        
+        if (changedId && newVal !== null) {
+            newAmounts.set(changedId, Math.max(0, Math.round(newVal)));
+        }
+
+        let fixedTotal = 0;
+        let fixedCats = active.filter(c => locked.has(c.id));
+        for (let cat of fixedCats) {
+            let val = newAmounts.get(cat.id) || 0;
+            val = Math.min(val, income);
+            newAmounts.set(cat.id, val);
+            fixedTotal += val;
+        }
+
+        if (fixedTotal > income) {
+            render();
+            save();
+            return;
+        }
+
+        let remaining = income - fixedTotal;
+        let freeCats = active.filter(c => !locked.has(c.id));
+        
+        if (freeCats.length > 0 && remaining > 0) {
+            let totalWeight = 0;
+            for (let cat of freeCats) totalWeight += cat.percent;
+            
+            if (totalWeight > 0) {
+                let totalAllocated = 0;
+                for (let cat of freeCats) {
+                    let amount = Math.round((cat.percent / totalWeight) * remaining);
+                    newAmounts.set(cat.id, amount);
+                    totalAllocated += amount;
+                }
+                let diff = remaining - totalAllocated;
+                if (diff !== 0 && freeCats.length > 0) {
+                    let first = freeCats[0].id;
+                    newAmounts.set(first, (newAmounts.get(first) || 0) + diff);
+                }
+            }
+        } else if (freeCats.length > 0 && remaining <= 0) {
+            for (let cat of freeCats) newAmounts.set(cat.id, 0);
+        }
+
+        amounts = newAmounts;
+        render();
+        save();
+    }
+
+    function render() {
+        let catsHtml = "";
+        for (let cat of allCats) {
+            let isSel = selected.has(cat.id);
+            catsHtml += `<div class="cat ${isSel ? 'selected' : ''}" onclick="toggleCat('${cat.id}')">${cat.name}</div>`;
+        }
+        document.getElementById("categories").innerHTML = catsHtml;
+
+        let active = allCats.filter(c => selected.has(c.id));
+        if (active.length === 0) {
+            document.getElementById("budgetBody").innerHTML = '<tr><td colspan="3" style="text-align:center; padding:40px;">✨ Выберите категории сверху</td></tr>';
+            document.getElementById("totalInfo").innerHTML = "";
+            return;
+        }
+
+        let totalSpent = 0;
+        let rows = "";
+        for (let cat of active) {
+            let amount = amounts.get(cat.id) || 0;
+            totalSpent += amount;
+            let percent = income > 0 ? ((amount / income) * 100).toFixed(1) : "0";
+            let isLocked = locked.has(cat.id);
+            
+            rows += `
+                <tr>
+                    <td class="cat-name">
+                        ${cat.name}
+                        <button class="lock" onclick="toggleLock('${cat.id}')">${isLocked ? '🔒' : '🔓'}</button>
+                        ${isLocked ? '<span class="badge">фикс</span>' : ''}
+                    </td>
+                    <td><input type="number" class="amount-input" id="input_${cat.id}" value="${amount}" step="100"></td>
+                    <td><span class="percent">${percent}%</span></td>
+                </tr>
+            `;
+        }
+        
+        let balance = income - totalSpent;
+        let spentPercent = income > 0 ? ((totalSpent / income) * 100).toFixed(1) : "0";
+        rows += `
+            <tr class="total-row">
+                <td><strong>ИТОГО</strong></td>
+                <td><strong>${totalSpent.toLocaleString()} ₽</strong></td>
+                <td><strong>${spentPercent}%</strong></td>
+            </tr>
+        `;
+        
+        document.getElementById("budgetBody").innerHTML = rows;
+        document.getElementById("totalInfo").innerHTML = `💰 Доход: ${income.toLocaleString()} ₽  |  📊 Потрачено: ${totalSpent.toLocaleString()} ₽  |  ✅ Остаток: ${balance.toLocaleString()} ₽`;
+        
+        let warn = document.getElementById("warning");
+        if (totalSpent > income) {
+            warn.style.display = "block";
+            warn.innerHTML = `⚠️ Расходы превышают доход на ${(totalSpent - income).toLocaleString()} ₽. Уменьшите суммы.`;
+        } else {
+            warn.style.display = "none";
+        }
+        
+        for (let cat of active) {
+            let input = document.getElementById(`input_${cat.id}`);
+            if (input) {
+                let newInput = input.cloneNode(true);
+                input.parentNode.replaceChild(newInput, input);
+                newInput.onchange = (function(id) {
+                    return function(e) {
+                        let val = parseFloat(e.target.value);
+                        if (isNaN(val)) val = 0;
+                        recalc(id, val);
+                    };
+                })(cat.id);
+            }
+        }
+    }
+
+    function toggleCat(id) {
+        if (selected.has(id)) {
+            selected.delete(id);
+            locked.delete(id);
+        } else {
+            selected.add(id);
+        }
+        recalc();
+    }
+
+    function toggleLock(id) {
+        if (locked.has(id)) {
+            locked.delete(id);
+        } else {
+            locked.add(id);
+        }
+        recalc();
+    }
+
+    function changeIncome() {
+        let val = parseFloat(document.getElementById("income").value);
+        if (isNaN(val) || val < 0) val = 0;
+        income = val;
+        recalc();
+    }
+
+    function resetEverything() {
+        locked.clear();
+        recalc();
+    }
+
+    load();
+    document.getElementById("applyIncome").onclick = changeIncome;
+    document.getElementById("resetAll").onclick = resetEverything;
+    document.getElementById("income").onkeypress = (e) => { if (e.key === "Enter") changeIncome(); };
+    
+    window.toggleCat = toggleCat;
+    window.toggleLock = toggleLock;
+</script>
+</body>
+</html>
